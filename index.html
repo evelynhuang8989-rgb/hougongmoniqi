@@ -1,0 +1,1447 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>后宫模拟器 · 景和九年</title>
+  <style>
+    :root {
+      --bg-deep: #240e10;
+      --bg-mid: #3a1417;
+      --bg-card: rgba(42, 16, 18, 0.92);
+      --bg-panel: rgba(30, 11, 13, 0.95);
+      --border-gold: rgba(212, 175, 115, 0.45);
+      --border-soft: rgba(212, 175, 115, 0.22);
+      --text-main: #f3eadc;
+      --text-muted: #c9b59e;
+      --accent-gold: #dfbc7c;
+      --accent-red: #9f2d2b;
+      --accent-plum: #e7999c;
+      --btn-bg: rgba(74, 24, 27, 0.85);
+      --btn-hover: rgba(112, 34, 36, 0.95);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      color: var(--text-main);
+      font-family: "PingFang SC", "Noto Serif SC", "Songti SC", "Microsoft YaHei", serif;
+      line-height: 1.85;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      background:
+        radial-gradient(circle at 18% 18%, rgba(168, 56, 52, 0.35), transparent 45%),
+        radial-gradient(circle at 85% 80%, rgba(118, 28, 30, 0.4), transparent 50%),
+        linear-gradient(160deg, #3c1215 0%, #240b0e 52%, #311013 100%);
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    .bg-decor {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.5;
+    }
+
+    .game-container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 780px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-gold);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 18px 46px rgba(10, 2, 3, 0.68), inset 0 0 0 1px rgba(255, 226, 178, 0.08);
+      backdrop-filter: blur(8px);
+    }
+
+    /* 顶部状态栏 */
+    .top-bar {
+      background: linear-gradient(90deg, rgba(28, 9, 11, 0.96), rgba(56, 18, 21, 0.96), rgba(28, 9, 11, 0.96));
+      border-bottom: 1px solid var(--border-gold);
+      padding: 12px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .game-title {
+      color: var(--accent-gold);
+      font-weight: bold;
+      font-size: 1.08rem;
+      letter-spacing: 3px;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+    }
+
+    .date-badge {
+      color: var(--text-main);
+      background: rgba(159, 45, 43, 0.35);
+      border: 1px solid var(--border-gold);
+      padding: 3px 12px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      letter-spacing: 0.5px;
+    }
+
+    /* 顶部配图 / 宫墙梅花横幅 */
+    .scene-image-box {
+      width: 100%;
+      height: 195px;
+      position: relative;
+      background: linear-gradient(180deg, rgba(78, 22, 25, 0.72) 0%, rgba(44, 12, 15, 0.88) 100%);
+      border-bottom: 1px solid var(--border-soft);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .scene-image-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .scene-svg-art {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.92;
+    }
+
+    .chapter-title-overlay {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: linear-gradient(transparent, rgba(24, 7, 9, 0.94));
+      padding: 20px 20px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 10px;
+    }
+
+    .chapter-title-text {
+      font-size: 1.05rem;
+      color: var(--accent-gold);
+      letter-spacing: 2px;
+      font-weight: bold;
+    }
+
+    .step-indicator {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      background: rgba(0, 0, 0, 0.35);
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      white-space: nowrap;
+    }
+
+    /* 主剧情区 */
+    .story-area {
+      padding: 28px 26px 18px;
+      min-height: 220px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .story-card {
+      background: rgba(25, 8, 10, 0.55);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 20px 22px;
+      animation: fadeSlide 0.32s ease;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .narration-text {
+      white-space: pre-line;
+      color: var(--text-main);
+      font-size: 1.04rem;
+      letter-spacing: 0.4px;
+    }
+
+    .dialog-card {
+      border-left: 4px solid var(--accent-gold);
+      background: rgba(62, 20, 23, 0.52);
+    }
+
+    .dialog-card.self-thought {
+      border-left-color: var(--accent-plum);
+      background: rgba(52, 22, 28, 0.48);
+    }
+
+    .dialog-role-badge {
+      display: inline-block;
+      font-size: 0.88rem;
+      font-weight: bold;
+      color: var(--accent-gold);
+      border: 1px solid rgba(223, 188, 124, 0.45);
+      background: rgba(36, 10, 12, 0.65);
+      padding: 1px 10px;
+      border-radius: 4px;
+      margin-bottom: 10px;
+      letter-spacing: 1px;
+    }
+
+    .dialog-card.self-thought .dialog-role-badge {
+      color: var(--accent-plum);
+      border-color: rgba(231, 153, 156, 0.45);
+    }
+
+    .dialog-text {
+      font-size: 1.04rem;
+      color: #f8f1e6;
+      letter-spacing: 0.4px;
+    }
+
+    /* 属性变动小字提示 */
+    .toast-area {
+      min-height: 28px;
+      padding: 0 26px 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    .toast-tag {
+      font-size: 0.84rem;
+      color: #f1d49c;
+      background: rgba(159, 45, 43, 0.35);
+      border: 1px solid rgba(223, 188, 124, 0.5);
+      padding: 2px 10px;
+      border-radius: 999px;
+      animation: fadeSlide 0.28s ease;
+    }
+
+    .toast-tag.neg {
+      color: #ffb8b8;
+      background: rgba(90, 18, 22, 0.72);
+      border-color: rgba(224, 112, 112, 0.55);
+    }
+
+    /* 选项与继续按钮区 */
+    .choices-area {
+      padding: 4px 26px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .choice-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--btn-bg);
+      color: var(--text-main);
+      border: 1px solid var(--border-gold);
+      padding: 13px 18px;
+      border-radius: 8px;
+      font-size: 0.98rem;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      line-height: 1.5;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+    }
+
+    .choice-btn:hover {
+      background: var(--btn-hover);
+      border-color: #f0d399;
+      color: #fff9f0;
+      transform: translateY(-1px);
+    }
+
+    .choice-btn.continue-btn {
+      text-align: center;
+      background: linear-gradient(90deg, #5d1b1e, #7c2426, #5d1b1e);
+      border-color: var(--accent-gold);
+      color: #f6dfb2;
+      letter-spacing: 5px;
+      font-weight: bold;
+      font-size: 1rem;
+    }
+
+    .choice-btn.continue-btn:hover {
+      background: linear-gradient(90deg, #742226, #962c2f, #742226);
+    }
+
+    .paywall-box {
+      background: rgba(94, 24, 27, 0.45);
+      border: 1px solid var(--border-gold);
+      color: #f3d7b3;
+      padding: 16px 18px;
+      border-radius: 8px;
+      text-align: center;
+      font-size: 0.95rem;
+      letter-spacing: 1px;
+    }
+
+    /* 底部状态栏 */
+    .status-panel {
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border-gold);
+      padding: 12px 18px 14px;
+      font-size: 0.84rem;
+    }
+
+    .main-stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .stat-item {
+      background: rgba(74, 24, 27, 0.42);
+      border: 1px solid var(--border-soft);
+      padding: 6px 10px;
+      border-radius: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .stat-name {
+      color: var(--text-muted);
+    }
+
+    .stat-val {
+      color: var(--accent-gold);
+      font-weight: bold;
+    }
+
+    .panel-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 4px;
+    }
+
+    .toolbar-left, .toolbar-right {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ctrl-btn {
+      background: rgba(60, 20, 22, 0.65);
+      color: var(--text-muted);
+      border: 1px solid var(--border-soft);
+      padding: 5px 12px;
+      border-radius: 5px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.2s ease;
+    }
+
+    .ctrl-btn:hover {
+      color: var(--accent-gold);
+      border-color: var(--accent-gold);
+    }
+
+    .ctrl-btn.gold {
+      color: var(--accent-gold);
+      border-color: var(--border-gold);
+    }
+
+    .ctrl-btn.danger:hover {
+      color: #ffb8b8;
+      border-color: #d96b6b;
+    }
+
+    /* 弹窗（存档位 / 属性册 / 选择效果反馈） */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(12, 3, 5, 0.72);
+      backdrop-filter: blur(4px);
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 520px;
+      max-height: 82vh;
+      overflow-y: auto;
+      background: #2d1013;
+      border: 1px solid var(--border-gold);
+      border-radius: 12px;
+      padding: 20px 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+      animation: fadeSlide 0.25s ease;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-soft);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      color: var(--accent-gold);
+      font-size: 1.05rem;
+      font-weight: bold;
+      letter-spacing: 2px;
+    }
+
+    .modal-close {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.3rem;
+      cursor: pointer;
+      padding: 0 4px;
+    }
+
+    .modal-close:hover {
+      color: var(--accent-gold);
+    }
+
+    /* 存档位卡片 */
+    .slot-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .slot-card {
+      background: rgba(20, 6, 8, 0.55);
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .slot-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .slot-name {
+      color: var(--accent-gold);
+      font-weight: bold;
+      letter-spacing: 1px;
+    }
+
+    .slot-time {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .slot-info {
+      font-size: 0.85rem;
+      color: var(--text-main);
+      line-height: 1.5;
+    }
+
+    .slot-info.empty {
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    .slot-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    /* 属性册内容 */
+    .book-section-title {
+      color: var(--accent-gold);
+      font-size: 0.86rem;
+      margin: 12px 0 6px;
+      letter-spacing: 1px;
+    }
+
+    .book-section-title:first-child {
+      margin-top: 0;
+    }
+
+    .book-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px 10px;
+    }
+
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .log-item {
+      background: rgba(20, 6, 8, 0.5);
+      border-left: 3px solid var(--accent-gold);
+      padding: 8px 10px;
+      border-radius: 0 6px 6px 0;
+      font-size: 0.83rem;
+    }
+
+    .log-meta {
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      margin-bottom: 2px;
+    }
+
+    .log-effect {
+      color: #f3d79e;
+    }
+
+    /* 选择结果弹窗 */
+    .effect-popup-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin: 14px 0 18px;
+    }
+
+    .effect-popup-tag {
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 0.94rem;
+      background: rgba(159, 45, 43, 0.38);
+      border: 1px solid var(--accent-gold);
+      color: #f8e3b5;
+    }
+
+    .effect-popup-tag.neg {
+      background: rgba(88, 16, 20, 0.78);
+      border-color: #d96b6b;
+      color: #ffc2c2;
+    }
+
+    .effect-popup-desc {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.86rem;
+      margin-bottom: 6px;
+    }
+
+    @media (max-width: 600px) {
+      body { padding: 8px; }
+      .scene-image-box { height: 155px; }
+      .story-area { padding: 20px 16px 14px; min-height: 200px; }
+      .story-card { padding: 16px; }
+      .choices-area { padding: 4px 16px 18px; }
+      .main-stats-row { grid-template-columns: repeat(2, 1fr); }
+      .book-stats-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 背景装饰：宫墙与梅花剪影 -->
+  <svg class="bg-decor" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+    <path d="M0 720 L1440 720 L1440 900 L0 900 Z" fill="#1b0709" opacity="0.65"/>
+    <path d="M60 720 L60 600 L220 600 L220 720 M20 600 Q140 545 260 600" stroke="#7c282b" stroke-width="4" fill="#2b0c0f"/>
+    <path d="M1180 720 L1180 590 L1380 590 L1380 720 M1140 590 Q1280 530 1420 590" stroke="#7c282b" stroke-width="4" fill="#2b0c0f"/>
+    <path d="M-20 120 Q120 160 220 95 T390 130" stroke="#240a0c" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path d="M140 132 Q195 190 275 215" stroke="#240a0c" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <g fill="#e47e85" opacity="0.65">
+      <circle cx="105" cy="135" r="8"/><circle cx="118" cy="128" r="7"/><circle cx="218" cy="96" r="10"/>
+      <circle cx="232" cy="108" r="7"/><circle cx="315" cy="112" r="9"/><circle cx="272" cy="212" r="8"/>
+      <circle cx="385" cy="130" r="7"/>
+    </g>
+    <g fill="#f0a8ad" opacity="0.45">
+      <ellipse cx="480" cy="190" rx="5" ry="3" transform="rotate(28 480 190)"/>
+      <ellipse cx="960" cy="260" rx="5" ry="3" transform="rotate(-20 960 260)"/>
+      <ellipse cx="1120" cy="420" rx="4" ry="2.5" transform="rotate(42 1120 420)"/>
+      <ellipse cx="320" cy="520" rx="5" ry="3" transform="rotate(-35 320 520)"/>
+    </g>
+  </svg>
+
+  <div class="game-container">
+    <!-- 顶部状态栏 -->
+    <header class="top-bar">
+      <div class="game-title">《后宫模拟器》</div>
+      <div class="date-badge" id="dateInfoDisplay">景和九年 · 加载中</div>
+    </header>
+
+    <!-- 剧情配图区域 -->
+    <div class="scene-image-box" id="sceneImageBox">
+      <svg class="scene-svg-art" id="defaultSceneArt" viewBox="0 0 800 220" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#611b1e"/>
+            <stop offset="65%" stop-color="#3c1114"/>
+            <stop offset="100%" stop-color="#22090b"/>
+          </linearGradient>
+        </defs>
+        <rect width="800" height="220" fill="url(#skyGrad)"/>
+        <circle cx="645" cy="58" r="28" fill="#f3dfc0" opacity="0.22"/>
+        <circle cx="645" cy="58" r="20" fill="#f5e3c6" opacity="0.35"/>
+        <rect x="0" y="138" width="800" height="82" fill="#4f1618"/>
+        <line x1="0" y1="138" x2="800" y2="138" stroke="#c8a26a" stroke-width="2" opacity="0.5"/>
+        <path d="M0 138 Q30 124 60 138 Q90 124 120 138 Q150 124 180 138 Q210 124 240 138 Q270 124 300 138 Q330 124 360 138 Q390 124 420 138 Q450 124 480 138 Q510 124 540 138 Q570 124 600 138 Q630 124 660 138 Q690 124 720 138 Q750 124 780 138 L800 138 L800 144 L0 144 Z" fill="#290b0d"/>
+        <path d="M120 220 L120 170 A32 32 0 0 1 184 170 L184 220 Z" fill="#24080a" stroke="#c8a26a" stroke-width="1" opacity="0.65"/>
+        <path d="M810 88 Q690 112 585 68 T465 92" stroke="#1e0709" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <path d="M650 92 Q610 132 545 142" stroke="#1e0709" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+        <g fill="#e88a90">
+          <circle cx="585" cy="68" r="6"/><circle cx="595" cy="62" r="4.5"/><circle cx="535" cy="84" r="5"/>
+          <circle cx="468" cy="92" r="6"/><circle cx="622" cy="112" r="5"/><circle cx="548" cy="140" r="5.5"/>
+          <circle cx="710" cy="92" r="5"/>
+        </g>
+        <g fill="#f7cfd2" opacity="0.85">
+          <circle cx="585" cy="68" r="2"/><circle cx="468" cy="92" r="2"/><circle cx="548" cy="140" r="2"/>
+        </g>
+      </svg>
+      <div class="chapter-title-overlay">
+        <div class="chapter-title-text" id="chapterTitleDisplay"></div>
+        <div class="step-indicator" id="stepIndicator"></div>
+      </div>
+    </div>
+
+    <!-- 单段分页剧情展示区 -->
+    <main class="story-area">
+      <div id="storyStage"></div>
+    </main>
+
+    <!-- 轻量提示区 -->
+    <div class="toast-area" id="toastArea"></div>
+
+    <!-- 动态选项 / 继续按钮区 -->
+    <section class="choices-area" id="choicesArea"></section>
+
+    <!-- 底部状态栏 -->
+    <footer class="status-panel">
+      <div class="main-stats-row" id="mainStatsGrid"></div>
+
+      <div class="panel-toolbar">
+        <div class="toolbar-left">
+          <button class="ctrl-btn gold" id="btnOpenBook">属性册</button>
+          <button class="ctrl-btn gold" id="btnOpenSaves">存档位 (3)</button>
+        </div>
+        <div class="toolbar-right">
+          <button class="ctrl-btn danger" id="btnReset">重新开局</button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- 弹窗 1：三档位存档 / 回溯读取 -->
+  <div class="modal-backdrop" id="savesModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title">存档位 · 剧情回溯</div>
+        <button class="modal-close" data-close="savesModal">×</button>
+      </div>
+      <div class="slot-list" id="slotList"></div>
+    </div>
+  </div>
+
+  <!-- 弹窗 2：属性册（数值 + 人物关系 + 抉择记录） -->
+  <div class="modal-backdrop" id="bookModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title">属性册</div>
+        <button class="modal-close" data-close="bookModal">×</button>
+      </div>
+      <div class="book-section-title">主面板属性</div>
+      <div class="book-stats-grid" id="bookMainStats"></div>
+
+      <div class="book-section-title">人物好感 / 敌意 / 忠诚</div>
+      <div class="book-stats-grid" id="bookNpcStats"></div>
+
+      <div class="book-section-title">抉择与变动记录</div>
+      <div class="log-list" id="bookLogList"></div>
+    </div>
+  </div>
+
+  <!-- 弹窗 3：选择后的数值变动反馈 -->
+  <div class="modal-backdrop" id="effectModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title">抉择结果</div>
+      </div>
+      <div class="effect-popup-desc" id="effectPopupChoice"></div>
+      <div class="effect-popup-list" id="effectPopupList"></div>
+      <button class="choice-btn continue-btn" id="btnEffectConfirm">知晓并继续</button>
+    </div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * 一、 初始属性配置（初始健康设为 80，全部使用“健康”而非“凤体”）
+     *************************************************************************/
+    const INITIAL_STATE = {
+      currentNodeId: "v1c00",
+      pageIndex: 0,
+      stats: {
+        圣宠: 0,
+        权谋: 0,
+        健康: 80,
+        人脉: 0,
+        // 各角色关系值
+        淑妃好感: 0,
+        丽嫔好感: 0,
+        德妃好感: 0,
+        婉嫔好感: 0,
+        顾云舟好感: 0,
+        裴砚好感: 0,
+        谢临好感: 0,
+        太后好感: 0,
+        王嬷嬷好感: 0,
+        沈贵妃好感: 0,
+        沈贵妃敌意: 0,
+        晚翠忠诚: 50
+      },
+      flags: [],
+      logs: [] // 记录每次选择及属性变动，展示在“属性册”中
+    };
+
+    const SAVE_SLOT_KEYS = [
+      "harem_sim_slot_1",
+      "harem_sim_slot_2",
+      "harem_sim_slot_3"
+    ];
+
+    /*************************************************************************
+     * 二、 剧情数据仓库（完全与渲染逻辑分离）
+     * 【注意】所有选项 text 均不提前剧透数值效果，选择后弹窗显示并记入属性册。
+     *************************************************************************/
+    const STORY_DATA = {
+      /* ======================== V1C00 序章 · 栖云阁夜惊 ======================== */
+      v1c00: {
+        nodeId: "v1c00",
+        title: "序章 · 栖云阁夜惊",
+        dateInfo: "景和九年 九月初三 戌时末 入宫第3天",
+        imageUrl: "",
+        narration:
+          "三日前，你经选秀入宫，受封答应，赐居栖云阁。\n" +
+          "栖云阁在皇城西北角，比别处安静。九月的夜已经有了凉意，风穿过回廊，把檐下的灯笼吹得一荡一荡。\n" +
+          "入宫三日，你尚未见过宫中任何一位主位娘娘。内务府只派了人来量了衣裳尺寸，留下一句「好生安分」，便再没登门。\n" +
+          "门被轻轻推开。晚翠端着青瓷药碗进来，脚步放得极轻，眉头却皱着，有些犹豫。",
+        dialogs: [
+          {
+            role: "晚翠",
+            text: "小主，沈贵妃方才派了人送来的，说是体恤新入宫的姐妹初入宫夜里睡不安稳，特意送来的安神汤药，每个新入宫的小主都有。"
+          },
+          {
+            role: "你",
+            text: "药色深褐，浮着一层薄薄的油光。寻常的安神汤多以酸枣仁、茯苓为主，气味该是清甜的。这一碗，凑近了却有一丝说不上来的、发凉的药气……"
+          }
+        ],
+        choices: [],
+        nextNodeIdWhenNoChoice: "v1c00_flashback"
+      },
+
+      v1c00_flashback: {
+        nodeId: "v1c00_flashback",
+        title: "序章 · 闪回（选秀前夜）",
+        dateInfo: "景和九年 入宫前夜",
+        imageUrl: "",
+        narration:
+          "你盯着那碗药，眼前忽然一晃。\n" +
+          "驿站内室，一灯如豆。窗外是通往京城的官道，夜深无声。桌上摊着一只旧木匣。\n" +
+          "选秀前一夜，驿站内室的烛火也是这样暗。你母亲的手覆在你的手背上，很凉。\n" +
+          "那是个必须做决定的夜晚。你选了哪一条路走进这座宫城，决定了往后所有的日子。",
+        dialogs: [],
+        choices: [
+          {
+            text: "官宦之女",
+            nextNodeId: "v1c00_origin_a",
+            effect: { 权谋: 10, 人脉: 3, 太后好感: 3, flag: ["出身_官宦"] }
+          },
+          {
+            text: "宫女出身",
+            nextNodeId: "v1c00_origin_b",
+            effect: { 人脉: 10, 权谋: 3, 圣宠: -2, flag: ["出身_宫女"] }
+          },
+          {
+            text: "富商之女",
+            nextNodeId: "v1c00_origin_c",
+            effect: { 人脉: 10, 健康: 3, 太后好感: -3, flag: ["出身_富商"] }
+          },
+          {
+            text: "医女出身",
+            nextNodeId: "v1c00_origin_d",
+            effect: { 健康: 10, 权谋: 3, flag: ["出身_医女"] }
+          }
+        ],
+        nextNodeIdWhenNoChoice: ""
+      },
+
+      v1c00_origin_a: {
+        nodeId: "v1c00_origin_a",
+        title: "序章 · 出身既定",
+        dateInfo: "景和九年 入宫前夜",
+        imageUrl: "",
+        narration:
+          "父亲沉默半晌，把一个旧锦囊推到你面前：「书香门第出来的女儿，最要紧是守得住规矩。宫里不缺聪明人，缺的是不惹事的人。」\n" +
+          "你捏紧锦囊，指尖出汗。",
+        dialogs: [
+          { role: "你", text: "女儿是礼部主事之女，自幼读书识礼，不会给家里丢脸。" }
+        ],
+        choices: [],
+        nextNodeIdWhenNoChoice: "v1c00_medicine"
+      },
+
+      v1c00_origin_b: {
+        nodeId: "v1c00_origin_b",
+        title: "序章 · 出身既定",
+        dateInfo: "景和九年 入宫前夜",
+        imageUrl: "",
+        narration:
+          "母亲眼圈红了。她知道你这些年是怎么在深宫里熬过来的——低眉、忍气、记得每一张脸。「既知道路，就别再走回头路。」她说。",
+        dialogs: [
+          { role: "你", text: "女儿在内务府当过三年差，宫里的路怎么走，女儿知道。" }
+        ],
+        choices: [],
+        nextNodeIdWhenNoChoice: "v1c00_medicine"
+      },
+
+      v1c00_origin_c: {
+        nodeId: "v1c00_origin_c",
+        title: "序章 · 出身既定",
+        dateInfo: "景和九年 入宫前夜",
+        imageUrl: "",
+        narration:
+          "父亲叹道：「咱们家有钱，可到底没有清贵的门第。你进那道门，银钱能通神，也能招祸。要记得，钱要花在不显眼的地方。」\n" +
+          "他把一只沉甸甸的钱囊塞进你袖中。",
+        dialogs: [
+          { role: "你", text: "家里给女儿备了银钱，女儿知道怎么周旋。" }
+        ],
+        choices: [],
+        nextNodeIdWhenNoChoice: "v1c00_medicine"
+      },
+
+      v1c00_origin_d: {
+        nodeId: "v1c00_origin_d",
+        title: "序章 · 出身既定",
+        dateInfo: "景和九年 入宫前夜",
+        imageUrl: "",
+        narration:
+          "母亲握住你的手腕，声音发抖：「会看病，是好事，也是祸事。宫里最忌有人懂太多。你这双手，往后要少露。」\n" +
+          "你点头，却把这话记在了心里最深处。",
+        dialogs: [
+          { role: "你", text: "放心吧，女儿懂药理。药和毒是宫里暗处最险的东西，女儿心里有底。" }
+        ],
+        choices: [],
+        nextNodeIdWhenNoChoice: "v1c00_medicine"
+      },
+
+      v1c00_medicine: {
+        nodeId: "v1c00_medicine",
+        title: "序章 · 栖云阁夜惊",
+        dateInfo: "景和九年 九月初三 戌时末 入宫第3天",
+        imageUrl: "",
+        narration:
+          "烛火一跳。你回过神，青色药碗仍在桌上，热气已散了大半。\n" +
+          "晚翠还站着，等你示下。她的手指绞在一起，声音低得几乎听不见。",
+        dialogs: [
+          { role: "晚翠", text: "小主……这药，喝不喝？" },
+          {
+            role: "晚翠",
+            text: "奴婢在宫里听人提过，从前有位小主，也接过类似这样一碗安神汤。后来……后来就再没起来。"
+          },
+          {
+            role: "晚翠",
+            text: "但是贵妃娘娘给每位小主都准备了，应是奴婢多想了，奴婢该死，不该胡说。"
+          }
+        ],
+        choices: [
+          {
+            text: "直接饮下汤药",
+            nextNodeId: "v1c00_med_a",
+            effect: { 健康: -5, 权谋: 2, 沈贵妃好感: 5, flag: ["已饮寒药"] }
+          },
+          {
+            text: "搁下药碗，不喝，留待查验",
+            nextNodeId: "v1c00_med_b",
+            effect: { 权谋: 5, 人脉: 2, 晚翠忠诚: 5, flag: ["药未饮"] }
+          },
+          {
+            text: "【医女专属】俯身查验药性",
+            conditionFlag: "出身_医女",
+            nextNodeId: "v1c00_med_c",
+            effect: { 权谋: 6, 健康: 3, flag: ["识破寒药"] }
+          }
+        ],
+        nextNodeIdWhenNoChoice: ""
+      },
+
+      v1c00_med_a: {
+        nodeId: "v1c00_med_a",
+        title: "序章 · 饮下寒药",
+        dateInfo: "景和九年 九月初三 戌时末 入宫第3天",
+        imageUrl: "",
+        narration:
+          "你端起药碗，仰头饮尽。药很苦，入喉之后，胃里浮起一丝说不清的凉。\n" +
+          "晚翠在旁咬着唇，看你的眼神里多了一层心疼。你把空碗放下，她应了一声，手却在抖。\n" +
+          "这一夜，你听着秋雨落在檐上，直到三更才睡。",
+        dialogs: [
+          { role: "你", text: "沈贵妃送来的，若不喝，反倒落个不识抬举。收拾了吧。" }
+        ],
+        choices: [],
+        nextNodeIdWhenNoChoice: "v1c01"
+      },
+
+      v1c00_med_b: {
+        nodeId: "v1c00_med_b",
+        title: "序章 · 留药待查",
+        dateInfo: "景和九年 九月初三 戌时末 入宫第3天",
+        imageUrl: "",
+        narration:
+          "你把药碗往桌里推了推，指尖还搭在碗沿，确认温度已散。\n" +
+          "晚翠如释重负，忙把碗端到角落的小几上，用一块素帕盖住，像是怕它自己长出什么来。\n" +
+          "这一夜，你听着秋雨落在檐上，直到三更才睡。",
+        dialogs: [
+          { role: "你", text: "先搁着。明日寻个由头，请太医院的人来看看。" },
+          { role: "晚翠", text: "奴婢明儿一早去太医院门口守着。太医院有个顾院判，听说诊得极准。" }
+        ],
+        choices: [],
+        nextNodeIdWhenNoChoice: "v1c01"
+      },
+
+      v1c00_med_c: {
+        nodeId: "v1c00_med_c",
+        title: "序章 · 识破药性",
+        dateInfo: "景和九年 九月初三 戌时末 入宫第3天",
+        imageUrl: "",
+        narration:
+          "你俯身，先闻药气，再用指尖挑起一点药汁，在指腹上捻开。眉心慢慢收紧。\n" +
+          "里面有一味不该出现在安神汤里的东西——性寒，量不大，一次喝不出事，可日日喝，人会一点点虚下去，还查不出病根。\n" +
+          "晚翠脸色一白，随即重重点头。趁着夜色避开宫人，悄咪咪把碗里汤药倒掉了。",
+        dialogs: [
+          { role: "你", text: "我先闻一闻。这药不对……倒掉。连碗一起，埋在后院那棵海棠树下。" }
+        ],
+        choices: [],
+        nextNodeIdWhenNoChoice: "v1c01"
+      },
+
+      /* ======================== V1C01 初承教习 ======================== */
+      v1c01: {
+        nodeId: "v1c01",
+        title: "第一章 · 初承教习",
+        dateInfo: "景和九年 九月初四 辰时 入宫第4天",
+        imageUrl: "",
+        narration:
+          "昨夜那碗药余悸未消，天刚亮，内务府便派来教习嬷嬷。\n" +
+          "栖云阁正厅，木案上摊开厚厚一册《宫规》。王嬷嬷端坐在椅上，鬓边已白，双手交叠，神色肃穆。窗纸上透进刚亮的晨光。\n" +
+          "王嬷嬷在宫里待了三十余年，走路无声，说话不快。她进门第一件事，不是行礼，而是先环视了一圈屋子的陈设，才转身向你行了个标准到位的礼。",
+        dialogs: [
+          { role: "王嬷嬷", text: "老奴姓王，奉内务府之命，来教小主宫规。" },
+          {
+            role: "王嬷嬷",
+            text: "小主可知，这宫里最要紧的是什么？不是恩宠，也不是家世——是分寸。什么时候该说话，什么时候该低眉，什么时候明明看见了也当没看见。"
+          },
+          {
+            role: "王嬷嬷",
+            text: "小主的手，方才一直在抠袖口。这是心里有事。宫里的眼睛多，不要轻易露怯。小主往后打算怎么在这宫里过？是安安分分熬资历，还是想争一争？"
+          }
+        ],
+        choices: [
+          {
+            text: "恭敬聆听，奉上薄礼打点",
+            nextNodeId: "v1c01_a",
+            effect: { 人脉: 5, 晚翠忠诚: 3, 王嬷嬷好感: 5 }
+          },
+          {
+            text: "静心受教，不多言语",
+            nextNodeId: "v1c01_b",
+            effect: { 权谋: 5, 晚翠忠诚: 2, 王嬷嬷好感: 3 }
+          },
+          {
+            text: "打听各主位的性情",
+            nextNodeId: "v1c01_c",
+            effect: { 权谋: 2, 人脉: -2, 王嬷嬷好感: -3 }
+          }
+        ],
+        nextNodeIdWhenNoChoice: ""
+      },
+
+      v1c01_a: {
+        nodeId: "v1c01_a",
+        title: "第一章 · 结个善缘",
+        dateInfo: "景和九年 九月初四 辰时 入宫第4天",
+        imageUrl: "",
+        narration:
+          "你取出一件随身带来的物件，双手奉上。王嬷嬷没有推辞，也没有立刻收起，只是掂了掂，然后淡淡地说：「小主有心了。」\n" +
+          "临走前，她在门槛处停下，回头补了一句，声音比方才低。",
+        dialogs: [
+          { role: "你", text: "嬷嬷今日辛苦，一点心意，还请收下。往后若有不懂的，还望嬷嬷多提点。" },
+          { role: "王嬷嬷", text: "明日的请安，贵妃娘娘不喜欢太张扬的新人，往后请安，小主可自行掂量。" }
+        ],
+        choices: [],
+        nextNodeIdWhenNoChoice: "v1c02_placeholder"
+      },
+
+      v1c01_b: {
+        nodeId: "v1c01_b",
+        title: "第一章 · 沉得住气",
+        dateInfo: "景和九年 九月初四 辰时 入宫第4天",
+        imageUrl: "",
+        narration:
+          "你一句多余的话都没有，只在她讲的时候轻轻点头，讲完才欠身道谢。王嬷嬷看了你片刻，眼里有一丝意外，把册子合上压在桌角。",
+        dialogs: [
+          { role: "你", text: "嬷嬷教训得是。臣妾都记下了。" },
+          { role: "王嬷嬷", text: "小主倒是沉得住气。这册子留着，您这样的人，在宫里，未必吃亏。" }
+        ],
+        choices: [],
+        nextNodeIdWhenNoChoice: "v1c02_placeholder"
+      },
+
+      v1c01_c: {
+        nodeId: "v1c01_c",
+        title: "第一章 · 问得太早",
+        dateInfo: "景和九年 九月初四 辰时 入宫第4天",
+        imageUrl: "",
+        narration:
+          "王嬷嬷的手停在册面上，没有立刻答。隔了一会儿，她才缓缓开口，语气里带着几分提点。",
+        dialogs: [
+          { role: "你", text: "嬷嬷，臣妾想先请教一句，宫里几位娘娘，性情如何？" },
+          {
+            role: "王嬷嬷",
+            text: "小主问得太早了。娘娘们的性情，不是旁人嘴里的几句话能说得明白的。老奴只提醒您一句，在这宫里，不要过早让人知道您在打听。"
+          }
+        ],
+        choices: [],
+        nextNodeIdWhenNoChoice: "v1c02_placeholder"
+      },
+
+      /* ======================== 后续章节占位 ======================== */
+      v1c02_placeholder: {
+        nodeId: "v1c02_placeholder",
+        title: "第二章 · 待解锁",
+        dateInfo: "景和九年 九月初五 卯时末 入宫第5天",
+        imageUrl: "",
+        narration:
+          "王嬷嬷走时，日头刚到中天。晚翠捧着册子把它放在案头，小声说：「小主，明日卯时末就得起身。头一回请安，最要紧。」\n" +
+          "那一夜你睡得极浅。九月初五，天还没亮透，你便醒了。",
+        dialogs: [],
+        choices: [],
+        nextNodeIdWhenNoChoice: "",
+        isPaywall: true
+      }
+
+      /* ====== 【在这里继续追加新的节点，例如 v1c02, v1c03...】 ====== */
+    };
+
+    /*************************************************************************
+     * 三、 核心渲染引擎（逐段分页 + 三存档位回溯 + 选择后弹窗记入属性册）
+     *************************************************************************/
+    let gameState = JSON.parse(JSON.stringify(INITIAL_STATE));
+    let pendingChoiceAction = null;
+
+    const MAIN_STAT_KEYS = ["圣宠", "权谋", "健康", "人脉"];
+    const NPC_STAT_KEYS = [
+      "淑妃好感",
+      "丽嫔好感",
+      "德妃好感",
+      "婉嫔好感",
+      "顾云舟好感",
+      "裴砚好感",
+      "谢临好感",
+      "太后好感",
+      "王嬷嬷好感",
+      "沈贵妃好感",
+      "沈贵妃敌意",
+      "晚翠忠诚"
+    ];
+
+    function clone(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function buildNodePages(node) {
+      const pages = [];
+      if (node.narration && node.narration.trim() !== "") {
+        node.narration
+          .split(/\n+/)
+          .map(s => s.trim())
+          .filter(Boolean)
+          .forEach(text => pages.push({ type: "narration", text }));
+      }
+      if (Array.isArray(node.dialogs)) {
+        node.dialogs.forEach(d => {
+          if (d && d.text) {
+            pages.push({ type: "dialog", role: d.role || "旁白", text: d.text });
+          }
+        });
+      }
+      if (pages.length === 0) {
+        pages.push({ type: "narration", text: "……" });
+      }
+      return pages;
+    }
+
+    function showToast(text, isNeg = false) {
+      const toastArea = document.getElementById("toastArea");
+      toastArea.innerHTML = "";
+      if (!text) return;
+      const span = document.createElement("span");
+      span.className = "toast-tag" + (isNeg ? " neg" : "");
+      span.textContent = text;
+      toastArea.appendChild(span);
+    }
+
+    function applyEffectAndLog(choiceText, effect, node) {
+      const changes = [];
+      if (effect) {
+        Object.keys(effect).forEach(key => {
+          if (key === "flag" && Array.isArray(effect.flag)) {
+            effect.flag.forEach(f => {
+              if (!gameState.flags.includes(f)) {
+                gameState.flags.push(f);
+              }
+            });
+          } else if (typeof effect[key] === "number" && effect[key] !== 0) {
+            if (typeof gameState.stats[key] !== "number") {
+              gameState.stats[key] = 0;
+            }
+            gameState.stats[key] += effect[key];
+            const sign = effect[key] > 0 ? "+" : "";
+            changes.push({
+              label: `${key} ${sign}${effect[key]}`,
+              isNeg: effect[key] < 0
+            });
+          }
+        });
+      }
+
+      if (!Array.isArray(gameState.logs)) gameState.logs = [];
+      gameState.logs.unshift({
+        dateInfo: node.dateInfo || "",
+        title: node.title || "",
+        choice: choiceText,
+        changes
+      });
+
+      return changes;
+    }
+
+    function openEffectModal(choiceText, changes, onConfirm) {
+      document.getElementById("effectPopupChoice").textContent = `你选择了：「${choiceText}」`;
+      const list = document.getElementById("effectPopupList");
+      list.innerHTML = "";
+
+      if (changes.length === 0) {
+        list.innerHTML = `<span class="effect-popup-tag">无数值变动</span>`;
+      } else {
+        changes.forEach(c => {
+          const span = document.createElement("span");
+          span.className = "effect-popup-tag" + (c.isNeg ? " neg" : "");
+          span.textContent = c.label;
+          list.appendChild(span);
+        });
+      }
+
+      pendingChoiceAction = onConfirm;
+      document.getElementById("effectModal").classList.add("open");
+    }
+
+    document.getElementById("btnEffectConfirm").onclick = () => {
+      document.getElementById("effectModal").classList.remove("open");
+      if (typeof pendingChoiceAction === "function") {
+        const fn = pendingChoiceAction;
+        pendingChoiceAction = null;
+        fn();
+      }
+    };
+
+    function renderStatsPanel() {
+      const mainGrid = document.getElementById("mainStatsGrid");
+      mainGrid.innerHTML = "";
+      MAIN_STAT_KEYS.forEach(key => {
+        mainGrid.innerHTML += `
+          <div class="stat-item">
+            <span class="stat-name">${key}</span>
+            <span class="stat-val">${gameState.stats[key] ?? 0}</span>
+          </div>`;
+      });
+    }
+
+    function renderNode(nodeId, pageIndex = 0) {
+      const node = STORY_DATA[nodeId];
+      if (!node) {
+        alert("未找到剧情节点：" + nodeId);
+        return;
+      }
+
+      const pages = buildNodePages(node);
+      const safePage = Math.max(0, Math.min(pageIndex, pages.length - 1));
+      const isLastPage = safePage === pages.length - 1;
+
+      gameState.currentNodeId = nodeId;
+      gameState.pageIndex = safePage;
+
+      document.getElementById("dateInfoDisplay").textContent = node.dateInfo || "";
+      document.getElementById("chapterTitleDisplay").textContent = node.title || "";
+      document.getElementById("stepIndicator").textContent = `${safePage + 1} / ${pages.length}`;
+
+      const imgBox = document.getElementById("sceneImageBox");
+      const oldImg = imgBox.querySelector("img");
+      if (oldImg) oldImg.remove();
+      const defaultArt = document.getElementById("defaultSceneArt");
+
+      if (node.imageUrl && node.imageUrl.trim() !== "") {
+        const img = document.createElement("img");
+        img.src = node.imageUrl;
+        img.alt = node.title || "剧情配图";
+        imgBox.insertBefore(img, imgBox.firstChild);
+        defaultArt.style.display = "none";
+      } else {
+        defaultArt.style.display = "block";
+      }
+
+      const stage = document.getElementById("storyStage");
+      const currentPage = pages[safePage];
+      if (currentPage.type === "dialog") {
+        const isSelf = currentPage.role === "你";
+        stage.innerHTML = `
+          <div class="story-card dialog-card ${isSelf ? "self-thought" : ""}">
+            <div class="dialog-role-badge">${currentPage.role}</div>
+            <div class="dialog-text">${currentPage.text}</div>
+          </div>`;
+      } else {
+        stage.innerHTML = `
+          <div class="story-card">
+            <div class="narration-text">${currentPage.text}</div>
+          </div>`;
+      }
+
+      const choicesArea = document.getElementById("choicesArea");
+      choicesArea.innerHTML = "";
+
+      if (!isLastPage) {
+        const btn = document.createElement("button");
+        btn.className = "choice-btn continue-btn";
+        btn.textContent = "继续";
+        btn.onclick = () => {
+          showToast("");
+          renderNode(nodeId, safePage + 1);
+        };
+        choicesArea.appendChild(btn);
+      } else if (node.isPaywall) {
+        const paywall = document.createElement("div");
+        paywall.className = "paywall-box";
+        paywall.textContent = "【本段剧情已至节点】后续章节暂未解锁或待更新，请期待下一卷。";
+        choicesArea.appendChild(paywall);
+      } else if (Array.isArray(node.choices) && node.choices.length > 0) {
+        node.choices.forEach(choice => {
+          if (choice.conditionFlag && !gameState.flags.includes(choice.conditionFlag)) {
+            return;
+          }
+          const btn = document.createElement("button");
+          btn.className = "choice-btn";
+          btn.textContent = choice.text;
+          btn.onclick = () => {
+            const changes = applyEffectAndLog(choice.text, choice.effect, node);
+            renderStatsPanel();
+            openEffectModal(choice.text, changes, () => {
+              if (choice.nextNodeId) {
+                renderNode(choice.nextNodeId, 0);
+              }
+            });
+          };
+          choicesArea.appendChild(btn);
+        });
+      } else if (node.nextNodeIdWhenNoChoice) {
+        const btn = document.createElement("button");
+        btn.className = "choice-btn continue-btn";
+        btn.textContent = "继续";
+        btn.onclick = () => {
+          showToast("");
+          renderNode(node.nextNodeIdWhenNoChoice, 0);
+        };
+        choicesArea.appendChild(btn);
+      }
+
+      renderStatsPanel();
+    }
+
+    /* ======================== 三个存档位（保存 / 读取回溯 / 删除） ======================== */
+    function renderSaveSlots() {
+      const slotList = document.getElementById("slotList");
+      slotList.innerHTML = "";
+
+      SAVE_SLOT_KEYS.forEach((key, idx) => {
+        const raw = localStorage.getItem(key);
+        let slotData = null;
+        if (raw) {
+          try { slotData = JSON.parse(raw); } catch (e) { slotData = null; }
+        }
+
+        const card = document.createElement("div");
+        card.className = "slot-card";
+
+        if (slotData && slotData.state) {
+          const st = slotData.state.stats || {};
+          card.innerHTML = `
+            <div class="slot-top">
+              <span class="slot-name">存档位 ${idx + 1}</span>
+              <span class="slot-time">${slotData.savedAt || ""}</span>
+            </div>
+            <div class="slot-info">
+              <div><strong>${slotData.title || slotData.state.currentNodeId}</strong>（${slotData.dateInfo || ""}）</div>
+              <div style="color: var(--text-muted); font-size: 0.8rem; margin-top: 2px;">
+                圣宠 ${st.圣宠 ?? 0} · 权谋 ${st.权谋 ?? 0} · 健康 ${st.健康 ?? 80} · 人脉 ${st.人脉 ?? 0}
+              </div>
+            </div>
+            <div class="slot-actions">
+              <button class="ctrl-btn gold" data-action="save" data-idx="${idx}">覆盖存档</button>
+              <button class="ctrl-btn gold" data-action="load" data-idx="${idx}">读取回溯</button>
+              <button class="ctrl-btn danger" data-action="del" data-idx="${idx}">删除</button>
+            </div>`;
+        } else {
+          card.innerHTML = `
+            <div class="slot-top">
+              <span class="slot-name">存档位 ${idx + 1}</span>
+              <span class="slot-time">空</span>
+            </div>
+            <div class="slot-info empty">暂无存档记录</div>
+            <div class="slot-actions">
+              <button class="ctrl-btn gold" data-action="save" data-idx="${idx}">保存到此档位</button>
+            </div>`;
+        }
+
+        slotList.appendChild(card);
+      });
+
+      slotList.querySelectorAll("button").forEach(btn => {
+        btn.onclick = () => {
+          const idx = Number(btn.dataset.idx);
+          const action = btn.dataset.action;
+          const key = SAVE_SLOT_KEYS[idx];
+
+          if (action === "save") {
+            const node = STORY_DATA[gameState.currentNodeId] || {};
+            const now = new Date();
+            const timeStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+            const payload = {
+              savedAt: timeStr,
+              title: node.title || "",
+              dateInfo: node.dateInfo || "",
+              state: clone(gameState)
+            };
+            localStorage.setItem(key, JSON.stringify(payload));
+            renderSaveSlots();
+            showToast(`已保存至存档位 ${idx + 1}`);
+          } else if (action === "load") {
+            const raw = localStorage.getItem(key);
+            if (!raw) return;
+            const payload = JSON.parse(raw);
+            gameState = clone(payload.state);
+            if (!Array.isArray(gameState.logs)) gameState.logs = [];
+            document.getElementById("savesModal").classList.remove("open");
+            renderNode(gameState.currentNodeId, gameState.pageIndex || 0);
+            showToast(`已回溯至存档位 ${idx + 1}`);
+          } else if (action === "del") {
+            if (!confirm(`确定删除存档位 ${idx + 1} 的记录吗？`)) return;
+            localStorage.removeItem(key);
+            renderSaveSlots();
+          }
+        };
+      });
+    }
+
+    /* ======================== 属性册（当前属性 + 变动历史） ======================== */
+    function renderBookModal() {
+      const mainEl = document.getElementById("bookMainStats");
+      const npcEl = document.getElementById("bookNpcStats");
+      const logEl = document.getElementById("bookLogList");
+
+      mainEl.innerHTML = MAIN_STAT_KEYS.map(key => `
+        <div class="stat-item">
+          <span class="stat-name">${key}</span>
+          <span class="stat-val">${gameState.stats[key] ?? 0}</span>
+        </div>`).join("");
+
+      npcEl.innerHTML = NPC_STAT_KEYS.map(key => `
+        <div class="stat-item">
+          <span class="stat-name">${key}</span>
+          <span class="stat-val">${gameState.stats[key] ?? 0}</span>
+        </div>`).join("");
+
+      if (!gameState.logs || gameState.logs.length === 0) {
+        logEl.innerHTML = `<div class="slot-info empty">暂无抉择记录</div>`;
+      } else {
+        logEl.innerHTML = gameState.logs.map(item => {
+          const effStr = item.changes && item.changes.length > 0
+            ? item.changes.map(c => c.label).join("、")
+            : "无数值变动";
+          return `
+            <div class="log-item">
+              <div class="log-meta">${item.dateInfo} · ${item.title}</div>
+              <div>抉择：${item.choice}</div>
+              <div class="log-effect">${effStr}</div>
+            </div>`;
+        }).join("");
+      }
+    }
+
+    // 按钮绑定
+    document.getElementById("btnOpenSaves").onclick = () => {
+      renderSaveSlots();
+      document.getElementById("savesModal").classList.add("open");
+    };
+
+    document.getElementById("btnOpenBook").onclick = () => {
+      renderBookModal();
+      document.getElementById("bookModal").classList.add("open");
+    };
+
+    document.querySelectorAll(".modal-close").forEach(btn => {
+      btn.onclick = () => {
+        document.getElementById(btn.dataset.close).classList.remove("open");
+      };
+    });
+
+    document.getElementById("btnReset").onclick = () => {
+      if (!confirm("确定要重新开局吗？（已存入存档位 1～3 的记录不会被清除）")) return;
+      gameState = clone(INITIAL_STATE);
+      renderNode(gameState.currentNodeId, 0);
+      showToast("已重新开局");
+    };
+
+    // 启动游戏
+    renderNode(gameState.currentNodeId, gameState.pageIndex);
+  </script>
+</body>
+</html>
